@@ -33,6 +33,9 @@ def _fill_millennium_puzzles():
   return next((k for pid,k in kinds.items() if k and cid in puzzles[pid]['common']+puzzles[pid]['rare']),None)
  order,rare,rarities=[],set(),{}
  for p in sorted(PACKS,key=lambda p:p['id'] not in kinds):
+  # A pack marked outside_puzzles (Synchro Summit, tools/add_synchro_cards.py) keeps its cards out of the puzzles, so
+  # their odds (and Ancient Treasure's tuned 1%) stay as they were.
+  if p.get('outside_puzzles'):continue
   for cid in p['common']+p['rare']+p.get('starter_support',[]):
    if cid not in rarities:order.append(cid);rarities[cid]=[]
    if cid in p['rare']:rare.add(cid)

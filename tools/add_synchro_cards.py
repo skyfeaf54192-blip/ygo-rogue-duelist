@@ -31,12 +31,14 @@ PACK_ART = {'id': PACK_ID, 'name': 'Synchro Summit', 'card': 44508094, 'boss': '
 
 # name: (id, rare). Rare = the pack's rare slot. Every card a card here names is also here
 # (tools/test_custom_packs.py): Junk/Nitro/Turbo/Drill/Road Synchron for their Warriors, Stardust Dragon for its Traps.
+# Token summoners (Doppelwarrior, Battle Waltz) are left out: tools/cache_tokens.py would need their tokens catalogued.
+# So are Psychic monsters (Krebons, Magical Android...): the game's card Types stop at the 2005 ones.
 CARDS = {
     # Synchro Monsters (Extra Deck)
     'Junk Warrior': (60800381, False), 'Stardust Dragon': (44508094, True), 'Red Dragon Archfiend': (70902743, True),
     'Black Rose Dragon': (73580471, True), 'Nitro Warrior': (18013090, False), 'Goyo Guardian': (7391448, True),
-    'Gaia Knight, the Force of Earth': (97204936, False), 'Armory Arm': (29071332, False), 'Magical Android': (43385557, False),
-    'Thought Ruler Archfiend': (70780151, True), 'Ancient Fairy Dragon': (25862681, True), 'Power Tool Dragon': (2403771, True),
+    'Gaia Knight, the Force of Earth': (97204936, False), 'Armory Arm': (29071332, False),
+    'Ancient Fairy Dragon': (25862681, True), 'Power Tool Dragon': (2403771, True),
     'Mist Wurm': (27315304, True), 'Colossal Fighter': (23693634, True), 'Iron Chain Dragon': (19974580, False),
     'Avenging Knight Parshath': (69514125, False), 'Turbo Warrior': (46195773, False), 'Dark Strike Fighter': (32646477, False),
     'Arcanite Magician': (31924889, True), 'Brionac, Dragon of the Ice Barrier': (50321796, True),
@@ -45,26 +47,29 @@ CARDS = {
     'Stardust Spark Dragon': (83994433, True), 'Crimson Blader': (80321197, True),
     # Tuners
     'Junk Synchron': (63977008, True), 'Nitro Synchron': (96182448, False), 'Dark Resonator': (97021916, False),
-    'Debris Dragon': (14943837, True), 'Krebons': (59575539, False), 'Hyper Synchron': (40348946, False),
+    'Debris Dragon': (14943837, True), 'Hyper Synchron': (40348946, False),
     'Torapart': (83370323, False), 'Turbo Synchron': (67270095, False), 'Drill Synchron': (56286179, False),
     'Effect Veiler': (97268402, True), 'Glow-Up Bulb': (67441435, True), 'Plaguespreader Zombie': (33420078, True),
     'Road Synchron': (71971554, False), 'Quickdraw Synchron': (20932152, True), 'Jutte Fighter': (60410769, False),
-    'Twilight Rose Knight': (2986553, False), 'Changer Synchron': (25652655, False), 'Mental Seeker': (36565699, False),
+    'Twilight Rose Knight': (2986553, False), 'Changer Synchron': (25652655, False),
     'Sinister Sprocket': (61632317, False), 'Trap Eater': (13821299, False),
     # Non-Tuner support
-    'Psi-Beast': (46291010, False), 'Speed Warrior': (9365703, False), 'Quillbolt Hedgehog': (23571046, True),
-    'Sonic Chick': (36472900, False), 'Doppelwarrior': (53855409, False), 'Synchron Explorer': (36643046, False),
+    'Speed Warrior': (9365703, False), 'Quillbolt Hedgehog': (23571046, True),
+    'Sonic Chick': (36472900, False), 'Synchron Explorer': (36643046, False),
     'Fortress Warrior': (66288028, False), 'Shield Warrior': (95360850, False), 'Level Eater': (57421866, False),
     'Twin-Sword Marauder': (40225398, False), 'Card Trooper': (85087012, True), 'Tuningware': (92676637, False),
     # Spells and Traps
     'Scrap-Iron Scarecrow': (98427577, False), 'Starlight Road': (58120309, True), 'Urgent Tuning': (94634433, False),
-    'Tuning': (96363153, False), 'Battle Waltz': (15629801, False), 'Synchro Strike': (30123142, False),
+    'Tuning': (96363153, False), 'Synchro Strike': (30123142, False),
     'Shooting Star': (47264717, False), 'Fighting Spirit': (6178850, False), 'Junk Box': (37745919, False),
     'Synchro Material': (14507213, False),
 }
 IDS = tuple(cid for cid, _ in CARDS.values())
 RARE = {cid for cid, rare in CARDS.values() if rare}
 EXTRA_TYPES = 0x40 | 0x2000 | 0x800000 | 0x4000000
+# Nightmare Legion holds the whole Archfiend archetype (tools/complete_custom_pack_references.py): Red Dragon Archfiend
+# joins it as a rare too.
+ARCHETYPE_HOMES = {'CUSTOM-NIGHTMARE-LEGION': (70902743,)}
 
 
 def kind(typ):
@@ -161,9 +166,16 @@ def add_pack():
         rarities = {str(cid): ['Rare' if cid in RARE else 'Common'] for cid in IDS}
         packs.append(dict(id=PACK_ID, name=PACK_ART['name'], region='CUSTOM', code='SYNCHRO-SUMMIT', image='', common=common,
                           rare=rare, size=9, rarities=rarities, rare_display=list(rare),
-                          rarity_source='Custom pack; rarity set for this game'))
-        path.write_text(json.dumps(packs, ensure_ascii=False, indent=2) + '\n', encoding='utf8')
+                          rarity_source='Custom pack; rarity set for this game', outside_puzzles=True))
         print('pack', PACK_ID, len(common), 'common', len(rare), 'rare')
+    for pack in packs:
+        for cid in ARCHETYPE_HOMES.get(pack['id'], ()):
+            if cid not in pack['common'] + pack['rare']:
+                pack['rare'].append(cid)
+                pack.setdefault('rarities', {})[str(cid)] = ['Rare']
+                pack.setdefault('rare_display', []).append(cid)
+                print('pack', pack['id'], 'rare', cid)
+    path.write_text(json.dumps(packs, ensure_ascii=False, indent=2) + '\n', encoding='utf8')
     art_path = ROOT / 'data/custom-pack-art.json'
     meta = json.loads(art_path.read_text(encoding='utf8'))
     if not any(p['id'] == PACK_ID for p in meta['packs']):
