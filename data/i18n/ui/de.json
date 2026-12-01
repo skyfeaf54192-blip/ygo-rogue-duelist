@@ -5950,5 +5950,8 @@
  "Shadow Betting coins: {0}": "Shadow-Betting-Münzen: {0}",
  "Saved from: {0}": "Gespeichert von: {0}",
  "Replaced save kept on this device: {0}": "Ersetzter Spielstand auf diesem Gerät: {0}",
- "Synchro Monster": "Synchromonster"
+ "Synchro Monster": "Synchromonster",
+ "Main monster types: Warrior, Machine, Dragon. Archetypes: Archfiend. Support: removal and control, card draw, Equip Spells. {0} different cards. Click to inspect.": "Haupt-Monstertypen: Krieger, Maschine, Drache. Archetypen: Erzunterweltler. Unterstützung: Entfernung und Kontrolle, Kartenziehen, Ausrüstungszauber. {0} verschiedene Karten. Zum Ansehen klicken.",
+ "Synchro Summit": "Synchro-Gipfel",
+ "Do you want to Special Summon?": "Möchtest du eine Spezialbeschwörung durchführen?"
 }

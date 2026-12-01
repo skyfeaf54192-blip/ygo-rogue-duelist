@@ -4,15 +4,16 @@ this only brings the cards into the game's card pool, like tools/add_nov24_plant
 
 They are outside the era cutoff, so they go into data/era-cards.json and data/opponent-card-exceptions.json (which
 tools/build_content.py keeps on a rebuild). Card data and English text come from runtime/expansions/cards.cdb, the
-engine's own database. Translations come from mycard's locale databases when you pass their folder (optional; without
-it the new cards show their English text in every language).
+engine's own database. Translations come from mycard's locale databases (the locales/ folder of
+https://github.com/mycard/ygopro-database, the same source as tools/i18n/build_catalog.py). Pass it with --locales:
+without it the new cards show English text and android/test_i18n.mjs reports them as untranslated.
 
 Card pictures are not in this repository's history for these cards. Give a folder of <id>.jpg files with --art. With
 --download, the missing pictures are first fetched once into that folder from images.ygoprodeck.com (one request at
 a time, well under their 20-per-second limit; they ask that pictures be downloaded once and stored locally).
 
 Usage:
-  python tools/add_synchro_cards.py --art <dir> [--download] [--locales <mycard locales dir>]
+  python tools/add_synchro_cards.py --art <dir> [--download] --locales <ygopro-database/locales>
   node tools/generate_custom_pack_art.cjs      (draws the Synchro Summit cover from Stardust Dragon's art)
 
 Never overwrites an existing card, translation, picture or pack entry; re-running changes nothing.

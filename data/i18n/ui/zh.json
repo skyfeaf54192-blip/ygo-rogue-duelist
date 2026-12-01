@@ -6039,5 +6039,8 @@
  "Shadow Betting coins: {0}": "暗影赌局金币：{0}",
  "Saved from: {0}": "保存自：{0}",
  "Replaced save kept on this device: {0}": "此设备保存的被替换存档：{0}",
- "Synchro Monster": "同调怪兽"
+ "Synchro Monster": "同调怪兽",
+ "Main monster types: Warrior, Machine, Dragon. Archetypes: Archfiend. Support: removal and control, card draw, Equip Spells. {0} different cards. Click to inspect.": "主要怪兽种族：战士族、机械族、龙族。系列：恶魔。支援：除去与控制、抽卡、装备魔法。{0}种不同的卡。点击查看。",
+ "Synchro Summit": "同调峰会",
+ "Do you want to Special Summon?": "是否特殊召唤？"
 }

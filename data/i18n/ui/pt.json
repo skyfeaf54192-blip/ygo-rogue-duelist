@@ -5980,5 +5980,8 @@
  "Shadow Betting coins: {0}": "Moedas do Shadow Betting: {0}",
  "Saved from: {0}": "Salvo de: {0}",
  "Replaced save kept on this device: {0}": "Salvamento substituído guardado neste dispositivo: {0}",
- "Synchro Monster": "Monstro Sincro"
+ "Synchro Monster": "Monstro Sincro",
+ "Main monster types: Warrior, Machine, Dragon. Archetypes: Archfiend. Support: removal and control, card draw, Equip Spells. {0} different cards. Click to inspect.": "Tipos de monstro principais: Guerreiro, Máquina, Dragão. Arquétipos: Arquidemônio. Suporte: remoção e controle, compra de cards, Magias de Equipamento. {0} cards diferentes. Clique para inspecionar.",
+ "Synchro Summit": "Cúpula Sincro",
+ "Do you want to Special Summon?": "Deseja fazer uma Invocação-Especial?"
 }
