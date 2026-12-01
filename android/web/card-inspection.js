@@ -24,7 +24,7 @@ export function cardTypeLabel(c){
  const t=Number(c.data.type||0);
  if(t&2){if(t&0x80)return 'Ritual Spell';if(t&0x80000)return 'Field Spell';if(t&0x40000)return 'Equip Spell';if(t&0x20000)return 'Continuous Spell';if(t&0x10000)return 'Quick-Play Spell';return 'Normal Spell';}
  if(t&4){if(t&0x100000)return 'Counter Trap';if(t&0x20000)return 'Continuous Trap';return 'Normal Trap';}
- if(t&1)return t&0x40?'Fusion Monster':t&0x80?'Ritual Monster':t&0x10?'Normal Monster':'Effect Monster';
+ if(t&1)return t&0x2000?'Synchro Monster':t&0x40?'Fusion Monster':t&0x80?'Ritual Monster':t&0x10?'Normal Monster':'Effect Monster';
  return c.type||'Card';
 }
 

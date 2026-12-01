@@ -26,7 +26,7 @@ export function withSlot(run,n,pairs){const all=deckSlots(run);all[n]=pairs;retu
 
 // The window. `action(label, name, attrs)` makes a button for the host UI; `lookup(id)` gives a card, `image(id)` its art.
 export function deckSlotsMarkup({run,pool,selected,lookup,image,action}){
- const isExtra=id=>!!(lookup(id)?.data?.type&64);
+ const isExtra=id=>!!(lookup(id)?.data?.type&0x4802040); // Fusion, Synchro, Xyz, Link
  const rows=deckSlots(run).map((slot,n)=>{
   if(!slot)return `<div class="deck-slot empty"><span class="deck-slot-thumb"></span><span class="deck-slot-text"><b>Empty slot</b><span class="muted">Save the deck you are editing</span></span><span class="deck-slot-buttons">${action('Save','deck-slot-save',`data-slot="${n}" ${selected.length?'':'disabled'}`)}</span></div>`;
   const ids=deckFromSlot(pool,slot).map(i=>pool[i]),extra=ids.filter(isExtra).length,cover=ids.find(id=>!isExtra(id))??ids[0],same=sameDeck(pool,slot,selected);

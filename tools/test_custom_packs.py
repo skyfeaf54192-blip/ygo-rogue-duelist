@@ -10,7 +10,7 @@ from copy import deepcopy
 meta=json.loads((ROOT/'data/custom-pack-art.json').read_text(encoding='utf8'))['packs']
 ALL_PACKS={'WC4-20','WC4-21','WC4-22','WC4-23'}
 ANCIENT_TREASURE=190000050
-assert len(meta)==8
+assert len(meta)==9  # 8 original packs + Synchro Summit (tools/add_synchro_cards.py)
 assert not complete(deepcopy(content.PACKS))
 regular=set()
 for p in content.PACKS:
@@ -44,4 +44,4 @@ assert 'CUSTOM-STINKERS' not in {i for s in range(400) for i in content.starting
 missing=[c['name'] for c in g.CARDS if g.card_identity(c['id']) not in regular and c['id']!=ANCIENT_TREASURE]
 assert not missing,missing
 assert all(ANCIENT_TREASURE not in content.PACK_BY_ID[row['id']]['common']+content.PACK_BY_ID[row['id']]['rare'] for row in meta)
-print('PASS 8 custom packs: 60+ cards, named references and archetypes complete, legal openings, art present, and every card but Ancient Treasure is in a pack outside the All packs')
+print('PASS 9 custom packs: 60+ cards, named references and archetypes complete, legal openings, art present, and every card but Ancient Treasure is in a pack outside the All packs')

@@ -391,7 +391,7 @@ export function runCardData(r,{content,character,card,cardImage,relicImage,asset
   else if(r.easy)d.eyebrow='EASY MODE';
   d.title=r.secret_challenge?'SECRET CHALLENGE CLEARED':r.encore_won?`${finalChallengeName(r)} DEFEATED`:r.easy?'EASY RUN CLEARED':level<0?'RELICLESS RUN CLEARED':`CHALLENGE LEVEL ${level} CLEARED`;
   // Card artwork is already cached by the startup preload, so the deck uses the same images as the rest of the game.
-  const ids=(r.selected||[]).map(i=>r.pool?.[i]).filter(id=>card(id)),extra=id=>card(id).data.type&64;
+  const ids=(r.selected||[]).map(i=>r.pool?.[i]).filter(id=>card(id)),extra=id=>card(id).data.type&0x4802040;
   d.deck={main:deckOrder(ids.filter(id=>!extra(id)),card).map(cardImage),extra:deckOrder(ids.filter(extra),card).map(cardImage)};
   d.label=`${d.tag?`${d.name} and ${d.tag.name} won the Tag run`:`${d.name} won the run`} ${r.easy?'in Easy mode':`at Challenge Level ${level}`} with ${d.victories} of ${runLength} victories: ${d.title.toLowerCase()}.`
  }else{

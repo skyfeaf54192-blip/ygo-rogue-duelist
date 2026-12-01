@@ -70,7 +70,7 @@ function infoFor(c){
   return {kind:c.type==='Spell Card'?'spell':'trap',name:local.name,desc:local.desc,line:t(c.type),icon:c.race&&c.race!=='Normal'};
  if(type&0x4000||!(type&1))return null;   // tokens and anything unexpected keep their scan
  const parts=[t(c.race)];
- for(const [bit,word] of [[0x40,'Fusion'],[0x80,'Ritual'],[0x400000,'Toon'],[0x200,'Spirit'],[0x400,'Union'],[0x200000,'Flip']])if(type&bit)parts.push(t(word));
+ for(const [bit,word] of [[0x40,'Fusion'],[0x2000,'Synchro'],[0x80,'Ritual'],[0x1000,'Tuner'],[0x400000,'Toon'],[0x200,'Spirit'],[0x400,'Union'],[0x200000,'Flip']])if(type&bit)parts.push(t(word));
  if(type&0x20)parts.push(t('Effect'));else if(parts.length===1)parts.push(t('Normal'));
  const cjk=['ja','zh'].includes(lang);
  return {kind:'monster',name:local.name,desc:local.desc,line:parts.join(cjk?'／':'/'),flavor:!(type&0x20)&&parts.length===2&&!(type&0xc0)};
