@@ -1,0 +1,80 @@
+# Builds the Android APK with Synchro Summoning on GitHub's servers: nothing to install on your PC.
+# Actions tab > "Build APK (Synchro)" > Run workflow. When it is done (about 20-40 minutes), the APK is in the run's
+# "Artifacts" section (YGO-Rogue-Synchro-apk, a .zip holding the .apk).
+#
+# Each run: the Android tools already on the runner are laid out where tools/build_android.py expects them
+# (dependencies/android), tools/add_synchro_cards.py adds the Synchro cards (pictures downloaded once from
+# images.ygoprodeck.com, translations from mycard's ygopro-database), the Synchro Summit cover is drawn, and the APK is
+# built and signed with a key made for the run.
+name: Build APK (Synchro)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Python packages
+        run: python -m pip install pillow
+
+      - name: Android tools where tools/build_android.py expects them
+        shell: pwsh
+        run: |
+          $sdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { $env:ANDROID_SDK_ROOT }
+          $bt = Get-ChildItem "$sdk\build-tools" -Directory |
+            Where-Object { (Test-Path "$($_.FullName)\aapt2.exe") -and (Test-Path "$($_.FullName)\lib\d8.jar") -and (Test-Path "$($_.FullName)\lib\apksigner.jar") } |
+            Sort-Object { [version](($_.Name -split '-')[0]) } -Descending | Select-Object -First 1
+          $pf = Get-ChildItem "$sdk\platforms" -Directory |
+            Where-Object { Test-Path "$($_.FullName)\android.jar" } |
+            Sort-Object { [int]($_.Name -replace '\D', '') } -Descending | Select-Object -First 1
+          if (-not $bt -or -not $pf) { throw "Android build-tools or platform not found under $sdk" }
+          New-Item -ItemType Directory -Force dependencies\android\jdk, dependencies\android\sdk\android-35 | Out-Null
+          Copy-Item -Recurse $env:JAVA_HOME dependencies\android\jdk\jdk-17
+          Copy-Item -Recurse $bt.FullName dependencies\android\sdk\android-15
+          Copy-Item "$($pf.FullName)\android.jar" dependencies\android\sdk\android-35\android.jar
+          Write-Host "JDK $env:JAVA_HOME, build-tools $($bt.Name), platform $($pf.Name)"
+
+      - name: Card translations (mycard ygopro-database)
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/mycard/ygopro-database ../ygopro-database
+          git -C ../ygopro-database sparse-checkout set locales
+
+      - name: Synchro cards, pictures and translations
+        run: python -B tools/add_synchro_cards.py --art ../synchro-art --download --locales ../ygopro-database/locales
+
+      - name: Synchro Summit pack cover
+        run: |
+          npm install --no-save --no-package-lock playwright@1.65.1
+          node tools/generate_custom_pack_art.cjs
+
+      - name: Build the APK
+        env:
+          ANDROID_APK_OUTPUT: ${{ github.workspace }}\releases\YGO-Rogue-Synchro.apk
+        run: python -B tools/build_android.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YGO-Rogue-Synchro-apk
+          path: releases/YGO-Rogue-Synchro.apk
+          compression-level: 0
+          retention-days: 30
