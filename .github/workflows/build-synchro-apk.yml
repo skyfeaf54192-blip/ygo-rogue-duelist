@@ -70,7 +70,14 @@ jobs:
       - name: Build the APK
         env:
           ANDROID_APK_OUTPUT: ${{ github.workspace }}\releases\YGO-Rogue-Synchro.apk
-        run: python -B tools/build_android.py
+        shell: pwsh
+        # After the APK, build_android.py checks which online Workers a release would deploy; in this shallow
+        # checkout it finds no "Release v..." commit and exits 1. The APK is what this workflow is for, so its
+        # presence decides.
+        run: |
+          python -B tools/build_android.py
+          if (-not (Test-Path $env:ANDROID_APK_OUTPUT)) { throw "No APK was built" }
+          exit 0
 
       - uses: actions/upload-artifact@v4
         with:
