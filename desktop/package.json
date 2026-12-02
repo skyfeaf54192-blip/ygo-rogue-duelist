@@ -1,0 +1,34 @@
+{
+  "name": "ygo-rogue-synchro",
+  "productName": "YGO Rogue Duelist Synchro",
+  "version": "0.2.53",
+  "description": "Rogue Duelist with Synchro Summoning: the web edition in a Windows window.",
+  "main": "main.js",
+  "private": true,
+  "author": "Rogue Duelist fork",
+  "license": "CC0-1.0",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "43.8.11",
+    "electron-builder": "26.18.1"
+  },
+  "build": {
+    "appId": "io.github.ygorogue.synchro",
+    "productName": "YGO Rogue Duelist Synchro",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "server.js", "package.json"],
+    "extraResources": [{ "from": "game", "to": "game" }],
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "game/icon-512.png" },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "YGO-Rogue-Synchro-Setup.exe",
+      "shortcutName": "YGO Rogue Duelist Synchro"
+    }
+  }
+}

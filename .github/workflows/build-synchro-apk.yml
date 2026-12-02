@@ -1,12 +1,15 @@
-# Builds the Android APK with Synchro Summoning on GitHub's servers: nothing to install on your PC.
-# Actions tab > "Build APK (Synchro)" > Run workflow. When it is done (about 20-40 minutes), the APK is in the run's
-# "Artifacts" section (YGO-Rogue-Synchro-apk, a .zip holding the .apk).
+# Builds Rogue Duelist with Synchro Summoning on GitHub's servers: nothing to install on your PC.
+# Actions tab > "Build APK + PC (Synchro)" > Run workflow. When it is done (about 15-30 minutes), the run's "Artifacts"
+# section holds YGO-Rogue-Synchro-apk (the Android APK) and YGO-Rogue-Synchro-PC (the Windows installer), each in a .zip.
+#
+# The PC app (desktop/) is the web edition (tools/build_pwa.py) in an Electron window, served from its own files. It is
+# not the retired native Windows edition or its launcher (AGENTS.md); it is this fork's own wrapper of the webapp.
 #
 # Each run: the Android tools already on the runner are laid out where tools/build_android.py expects them
 # (dependencies/android), tools/add_synchro_cards.py adds the Synchro cards (pictures downloaded once from
 # images.ygoprodeck.com, translations from mycard's ygopro-database), the Synchro Summit cover is drawn, and the APK is
 # built and signed with a key made for the run.
-name: Build APK (Synchro)
+name: Build APK + PC (Synchro)
 
 on:
   workflow_dispatch:
@@ -83,5 +86,24 @@ jobs:
         with:
           name: YGO-Rogue-Synchro-apk
           path: releases/YGO-Rogue-Synchro.apk
+          compression-level: 0
+          retention-days: 30
+
+      - name: Web edition for the PC app
+        run: python -B tools/build_pwa.py --output desktop/game
+
+      - name: PC app (Windows installer)
+        working-directory: desktop
+        shell: pwsh
+        run: |
+          $v = (Get-Content ..\VERSION).Trim()
+          npm pkg set "version=$v"
+          npm install --no-audit --no-fund
+          npx electron-builder --win nsis --x64 --publish never
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YGO-Rogue-Synchro-PC
+          path: desktop/dist/YGO-Rogue-Synchro-Setup.exe
           compression-level: 0
           retention-days: 30
