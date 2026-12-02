@@ -252,6 +252,9 @@ def fixed_deck(run):
 OPPONENT_TIERS=FIXED_OPPONENTS
 def opponent_record(round_index,index,loop=0):
  from deck_files import read
+ if index in ERA_CHARACTERS:
+  row=FIXED_OPPONENTS[str(index)][2 if loop else min(2,round_index//3)]
+  return read(row['deck'],dict(row))
  if index in UC_OPPONENTS:
   if not loop:raise ValueError('UC opponents require a later loop.')
   return dict(UC_OPPONENTS[index]['deck'],tier=4)
@@ -367,14 +370,16 @@ def deck_round(run):
  if run['round']==0 and not run.get('loop') and run.get('history_mode')!='tag' and copies_deck(run):return 1
  return run['round']
 
-def eligible_opponents(round_index,loop=0):
+def eligible_opponents(round_index,loop=0,era='dm'):
+ # Era runs (this fork) meet their era's characters at every tier; the original era never meets them.
+ if era!='dm':return [i for i,c in ERA_CHARACTERS.items() if c['era']==era]
  if round_index==0 and not loop:return list(TUTORIAL_OPPONENTS)
  tier=min(3,round_index//3+1)
  if loop:
   tier4=json.loads((Path(__file__).parent/'data/tier4-decks.json').read_text(encoding='utf8'))
   tier4_only=[i for i,row in TIER_EXCLUSIVE_OPPONENTS.items() if row.get('tier')==4 and str(i) in tier4]
   return [i for i in GAME_DECKS if str(i) in tier4]+list(UC_OPPONENTS)+tier4_only
- return list(GAME_DECKS)+([] if loop else [i for i,row in TIER_EXCLUSIVE_OPPONENTS.items() if str(tier) in row.get('tier_decks',{str(row['tier']):row['deck']})])
+ return [i for i in GAME_DECKS if i not in ERA_CHARACTERS]+([] if loop else [i for i,row in TIER_EXCLUSIVE_OPPONENTS.items() if str(tier) in row.get('tier_decks',{str(row['tier']):row['deck']})])
 
 # Each defeated Collector is a separate, permanent NPC identity, not its avatar.
 UC_OPPONENTS={row['opponent_id']:row for row in json.loads((Path(__file__).parent/'data/fallen-collectors.json').read_text(encoding='utf8'))['opponents']}
@@ -388,5 +393,34 @@ for _id in sorted(set(TIER_EXCLUSIVE_OPPONENTS)|set(UC_OPPONENTS)):
  else:
   _row=UC_OPPONENTS[_id];_avatar=CHARACTERS[_row['character']]
   CHARACTERS.append(dict(_avatar,name=_row['name'],opponent_only=True,ultimate_collector=True,avatar_character=_row['character']))
+
+# Eras (this fork). data/eras/<era>.json characters whose draft pack exists (tools/add_era.py) join at their fixed
+# identity ids, after the opponent identities, as playable duelists of their era and as that era's opponents. A run
+# plays in its character's era: its opponents, shop packs and shop singles come from that era (run_era below).
+ERAS={'dm':'Yu-Gi-Oh!'}
+ERA_CHARACTERS={}
+for _spec_path in sorted((Path(__file__).parent/'data/eras').glob('*.json')):
+ _spec=json.loads(_spec_path.read_text(encoding='utf8'));ERAS[_spec['era']]=_spec['name']
+ for _ch in _spec['characters']:
+  _pid=f"DRAFT-{_spec['era'].upper()}-{_ch['key'].upper()}"
+  if _pid in PACK_BY_ID:ERA_CHARACTERS[_ch['id']]=dict(_ch,era=_spec['era'],pack_id=_pid,generic_pack=_spec.get('generic_pack',_pid))
+for _id in sorted(ERA_CHARACTERS):
+ if _id!=len(CHARACTERS):raise ValueError(f'Era character {_id} must follow identity {len(CHARACTERS)-1}: run tools/add_era.py for every era in order.')
+ _ch=ERA_CHARACTERS[_id];_generic=_ch['generic_pack'] if _ch['generic_pack'] in PACK_BY_ID else _ch['pack_id']
+ CHARACTERS.append(dict(name=_ch['name'],pack=_ch['pack_id'],starting_packs=[_ch['pack_id'],_ch['pack_id'],_generic,_ch['pack_id']],
+  sprite=f"era/{_ch['key']}.png",background='character-select-background.png',race=_ch['race'],attribute='',cards=list(_ch['signature']),
+  type=2,bonus='Shared rewards: summons, damage, powerful monsters and more.',color=_ch.get('color','#e5c58a'),era=_ch['era'],
+  starting_relic=_ch.get('starting_relic','random')))
+ PLAYABLE_IDS.append(_id)
+ FIXED_OPPONENTS[str(_id)]=GAME_DECKS[_id]=[dict(character=_id,name=_ch['name'],tier=t,deck=f"{_ch['key']}-tier-{t}",fixed=True,source='tools/add_era.py') for t in (1,2,3)]
+PACK_ERA={p['id']:p.get('era','dm') for p in PACKS}
+CARD_ERAS={}
+for _p in PACKS:
+ for _cid in _p['common']+_p['rare']+_p.get('starter_support',[]):CARD_ERAS.setdefault(_cid,set()).add(_p.get('era','dm'))
+def character_era(index):return CHARACTERS[index].get('era','dm') if isinstance(index,int) and 0<=index<len(CHARACTERS) else 'dm'
+def run_era(run):return (run or {}).get('era') or character_era((run or {}).get('character',0))
+def card_in_era(cid,era):
+ eras=CARD_ERAS.get(cid)
+ return era in eras if eras else era=='dm'
 
 normalize_pack_references(CHARACTERS)

@@ -180,7 +180,7 @@ def install(g):
     key=g.limit_identity(r['pool'][i])
     if ar.copy_limit(r) is None or counts[key]<ar.copy_limit(r):selected.append(i);counts[key]+=1
    r['selected']=selected
-   if r['stage']!='duel' and not r.get('encore_active') and (len(r['routes'])!=(1 if (r['round']+1)%BOSS_EVERY==0 else 5) or any(i not in eligible_opponents(deck_round(r),r.get('loop',0)) or i==r['character'] or i in r.get('defeated_opponents',[]) for i in r['routes'])) and r['round']<RUN_LENGTH:routes(r)
+   if r['stage']!='duel' and not r.get('encore_active') and (len(r['routes'])!=(1 if (r['round']+1)%BOSS_EVERY==0 else 5) or any(i not in eligible_opponents(deck_round(r),r.get('loop',0),run_era(r)) or i==r['character'] or (i in r.get('defeated_opponents',[]) and run_era(r)=='dm') for i in r['routes'])) and r['round']<RUN_LENGTH:routes(r)
    import boss_preview
    if boss_preview.ensure(r,random,route_choices,boss_curse_block):save(r)
    if r.get('reward_rules')!=5 and r['stage']!='duel':
@@ -238,7 +238,7 @@ def install(g):
   return pulls+[premium]
  def route_choices(run,rng=random,avoid=()):
   """Who routes() may offer on run['round']; avoid keeps a stretch's planned boss out of its ordinary duels."""
-  rd=run['round'];boss=(rd+1)%BOSS_EVERY==0;tutorial=deck_round(run)==0 and not run.get('loop')
+  rd=run['round'];boss=(rd+1)%BOSS_EVERY==0;tutorial=deck_round(run)==0 and not run.get('loop') and run_era(run)=='dm'
   if tutorial:choices=list(TUTORIAL_OPPONENTS)
   # Duels 7 and 8 offer every duelist like any ordinary duel (user, 2026-11-26): the six-duelist list used to cover them
   # too, and once ~30 Tier 3-only opponents joined, the top-up below that let Yami Marik and the rest in never ran, so
@@ -246,7 +246,7 @@ def install(g):
   elif rd>=6 and boss:choices=[0,1,6,15,17,27]
   elif boss:choices=[0,1,3,4,6,7,11,15,17,27]
   else:choices=list(GAME_DECKS)
-  eligible=eligible_opponents(deck_round(run),run.get('loop',0))
+  eligible=eligible_opponents(deck_round(run),run.get('loop',0),run_era(run))
   choices+=[i for i in eligible if (i in TIER_EXCLUSIVE_OPPONENTS or i in UC_OPPONENTS) and i not in choices]
   choices=[i for i in choices if i in eligible]
   defeated=set(run.get('defeated_opponents',[]))|set(avoid)
@@ -254,12 +254,16 @@ def install(g):
   if len(choices)<5:
    extra=[i for i in eligible if i not in defeated and i!=run['character'] and i not in choices]
    choices+=rng.sample(extra,min(5-len(choices),len(extra)))
+  # An era (this fork) has fewer duelists than a run has duels: once its new faces run out, defeated ones return.
+  if len(choices)<5 and run_era(run)!='dm':
+   again=[i for i in eligible if i!=run['character'] and i not in choices and i not in avoid]
+   choices+=rng.sample(again,min(5-len(choices),len(again)))
   if not choices:choices=[i for i in eligible if i not in defeated and i!=run['character']]
   if not choices and avoid:return route_choices(run,rng)
   if not choices:raise ValueError('All eligible opponents in this journey have been defeated.')
   return choices
  def routes(run,rng=random,exclude=(),avoid_curses=()):
-  rd=run['round'];boss=(rd+1)%BOSS_EVERY==0;tutorial=deck_round(run)==0 and not run.get('loop')
+  rd=run['round'];boss=(rd+1)%BOSS_EVERY==0;tutorial=deck_round(run)==0 and not run.get('loop') and run_era(run)=='dm'
   # Next boss preview (2026-11-15): the stretch's boss is rolled when it starts and used when its round arrives.
   import boss_preview
   plan=boss_preview.planned(run) if boss else boss_preview.ensure_opponent(run,rng,route_choices)
@@ -321,7 +325,7 @@ def install(g):
   else:
    if not char.get('randomized'):raise ValueError('This pack could not provide a legal draft. Please try another duelist.')
    packs=[]
-  r=dict(version=3,shop_rerolls=0,character=index,lp=8000,lives=LIVES,gold=40,round=0,stage='draft',pool=signatures+sum(packs,[]),selected=list(range(len(signatures))),guaranteed=signatures,packs=packs,artifacts=[],history=[],shop=[],duel=None,curses=[],boss_cursed=[],boss_rules=3,boss_curse=None,purchased=0)
+  r=dict(version=3,shop_rerolls=0,character=index,era=character_era(index),lp=8000,lives=LIVES,gold=40,round=0,stage='draft',pool=signatures+sum(packs,[]),selected=list(range(len(signatures))),guaranteed=signatures,packs=packs,artifacts=[],history=[],shop=[],duel=None,curses=[],boss_cursed=[],boss_rules=3,boss_curse=None,purchased=0)
   r['new_cards_from']=0
   r.update(variant=variant,variant_name=char.get('alternate',{}).get('name') if variant else char.get('loadout_name','Standard'),campaign_rules=4,started_at=time.time(),unlocks_earned=[],stats={},pack_ids=pack_ids)
   if char.get('copycat') or char.get('engine_deck'):r['selected']=[];r['guaranteed']=[];r['stage']='draft'
@@ -352,7 +356,8 @@ def install(g):
   return r
  def opponent_deck(round_index,rng=random,opponent=None,tutorial_variant=0,loop=0):
   # Round 0 is tier 0: the weak tutorial pool, always stupid easy.
-  if round_index==0 and not loop:
+  # An era duelist (this fork) plays its Tier 1 deck in the first duel too.
+  if round_index==0 and not loop and opponent not in ERA_CHARACTERS:
    from deck_files import read
    n=tutorial_variant%len(encounters.TUTORIALS);result=read('tutorial-'+str(n+1),encounters.TUTORIALS[n])['main'][:]
   else:
@@ -652,10 +657,11 @@ def install(g):
   p.setdefault('achievement_notices',[]).extend(notices)
   storage.write(storage.ROOT/'profile.json',p)
  def unlock_rule(i):
+  if i in ERA_CHARACTERS:return 'runs',0  # era duelists (this fork): available from the start
   rule=PROGRESSION['unlocks'][str(i)]
   return rule['metric'],rule['target']
  def unlock_text(i):
-  if i in (0,1):return 'Available from the beginning'
+  if i in (0,1) or i in ERA_CHARACTERS:return 'Available from the beginning'
   return PROGRESSION['unlocks'][str(i)]['description']
  def finish_duel(run,result,rng=random):
   if result.get('protocol')!=1 or not run.get('duel') or result.get('id')!=run['duel']['id']:raise ValueError('Duel result does not belong to this run.')
@@ -805,7 +811,7 @@ def install(g):
   count=shop_pack_count(run)-len(current)
   if count<=0:return
   profile=storage.profile()
-  options=[p['id'] for p in PACKS if (not p.get('draft_only') or ar.has(run,'duelist_catalogue')) and p['id'] not in current and shop_rewards.pack_offered(p,rng) and unlocks.available('pack',p['id'],profile)]
+  options=[p['id'] for p in PACKS if (not p.get('draft_only') or ar.has(run,'duelist_catalogue')) and p['id'] not in current and PACK_ERA.get(p['id'],'dm')==run_era(run) and shop_rewards.pack_offered(p,rng) and unlocks.available('pack',p['id'],profile)]
   # Copycat's Randomizer sells Random Packs only.
   if random_cards.has_pool(run):options=[random_cards.RANDOM_PACK]*count
   price=pack_price(run)
@@ -836,8 +842,10 @@ def install(g):
   challenge_levels.suppress(run)
   reload_tuning()
   shop_rewards.normalize_run(run)
-  profile=storage.profile();eligible=[c for c in g.CARDS if unlocks.card_allowed(c,profile)]
+  profile=storage.profile();era=run_era(run);eligible=[c for c in g.CARDS if unlocks.card_allowed(c,profile) and card_in_era(c['id'],era)]
   removal_pool=[c for c in eligible if shop_rewards.removes_backrow(c)]
+  # An era (this fork) whose cards hold no backrow removal takes it from the whole game.
+  if not removal_pool:removal_pool=[c for c in g.CARDS if unlocks.card_allowed(c,profile) and shop_rewards.removes_backrow(c)]
   removal=rng.choices(removal_pool,weights=[card_rarity.weight(c['id']) for c in removal_pool],k=1)[0]
   eligible=[c for c in eligible if c['id']!=removal['id']]
   bias=run.get('bias','');preferred=[c for c in eligible if shop_rewards.matches(c,bias)]
@@ -908,6 +916,8 @@ def install(g):
    # Old shops/routes can predate progression; an unlocked early pack is the fallback.
    return 'EN-LOB' if PACK_BY_ID.get(pid,{}).get('draft_only') or not unlocks.available('pack',pid,profile) else pid
   tied_ids=[usable(run.get('shop_reward',shop_rewards.reward_for(run['opponent']))['pack'])]
+  # An era run (this fork): the guaranteed pack is the defeated duelist's era pack.
+  if run_era(run)!='dm' and run.get('history_mode')!='tag':tied_ids=[CHARACTERS[run['opponent']]['pack'] if PACK_ERA.get(CHARACTERS[run['opponent']].get('pack'))==run_era(run) else CHARACTERS[run['character']]['pack']]
   if run.get('history_mode')=='tag' and len(tag_rewards)==2:
    # Each seat chose an opponent for its guaranteed pack; the shared shop offers both.
    tied_ids=[]
@@ -915,7 +925,7 @@ def install(g):
     pid=usable(reward.get('pack','EN-LOB'))
     if pid not in tied_ids:tied_ids.append(pid)
   pack_count=shop_pack_count(run)
-  pack_pool=[p['id'] for p in PACKS if (not p.get('draft_only') or ar.has(run,'duelist_catalogue')) and p['id'] not in tied_ids and shop_rewards.pack_offered(p,rng) and unlocks.available('pack',p['id'],profile)]
+  pack_pool=[p['id'] for p in PACKS if (not p.get('draft_only') or ar.has(run,'duelist_catalogue')) and p['id'] not in tied_ids and PACK_ERA.get(p['id'],'dm')==run_era(run) and shop_rewards.pack_offered(p,rng) and unlocks.available('pack',p['id'],profile)]
   others=rng.sample(pack_pool,min(len(pack_pool),pack_count-len(tied_ids)))
   pack_ids=tied_ids+others
   personal=CHARACTERS[run.get('shop_pack_character',run['character'])]['pack']
@@ -946,7 +956,7 @@ def install(g):
   # seeds both devices share (random_cards.tag_pack).
   # It takes the second booster slot only, never the guaranteed pack or the character pack in the last slot (user, 2026-11-16:
   # it replaced the character booster).
-  elif not fixed_deck(run) and not CHARACTERS[run['character']].get('engine_deck') and len(tied_ids)==1 and len(pack_ids)>=3 and random_cards.allowed(run) and rng.random()<random_cards.SHOP_CHANCE:
+  elif not fixed_deck(run) and not CHARACTERS[run['character']].get('engine_deck') and len(tied_ids)==1 and len(pack_ids)>=3 and random_cards.allowed(run) and run_era(run)=='dm' and rng.random()<random_cards.SHOP_CHANCE:
    pack_ids[1]=random_cards.RANDOM_PACK
   items += [dict(kind='pack',id=p,price=35,sold=False,opponent_pack=(n<len(tied_ids))) for n,p in enumerate(pack_ids)]
   pre=json.loads((g.ROOT/'data/preconstructed.json').read_text(encoding='utf8'))

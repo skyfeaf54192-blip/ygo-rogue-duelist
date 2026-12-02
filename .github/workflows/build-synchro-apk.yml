@@ -65,6 +65,14 @@ jobs:
       - name: Synchro cards, pictures and translations
         run: python -B tools/add_synchro_cards.py --art ../synchro-art --download --locales ../ygopro-database/locales
 
+      - name: Eras (data/eras/*.json in name order, so identities stay in order)
+        shell: pwsh
+        run: |
+          Get-ChildItem data\eras\*.json | Sort-Object Name | ForEach-Object {
+            python -B tools/add_era.py $_.FullName --art ../synchro-art --download --locales ../ygopro-database/locales
+            if ($LASTEXITCODE) { exit 1 }
+          }
+
       - name: Synchro Summit pack cover
         run: |
           npm install --no-save --no-package-lock playwright@1.65.1

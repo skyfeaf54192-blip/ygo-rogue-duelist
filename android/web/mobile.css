@@ -4902,3 +4902,9 @@ button.fusion-hint:hover b,button.fusion-hint:focus-visible b{text-decoration:un
 /* Lives (this fork) */
 .run-lives{color:#ff6b81;font-weight:800;margin-left:.6em;white-space:nowrap}
 .life-lost{display:block;color:#ff6b81;font-weight:700}
+/* Eras (this fork): era tabs above the roster */
+.roster-column{display:flex;flex-direction:column;min-height:0;min-width:0;gap:8px}
+.roster-column>.roster{flex:1;min-height:0}
+.era-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.era-tabs button{flex:1;min-height:40px;padding:6px 12px;border-radius:10px;border:1px solid #ffffff40;background:#0b1d2acc;color:#e8f0f5;font-weight:800;cursor:pointer}
+.era-tabs button.active{background:linear-gradient(#f3d27a,#c8962f);color:#1c1405;border-color:#f3d27a}
