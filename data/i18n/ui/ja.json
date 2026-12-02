@@ -6040,5 +6040,7 @@
  "Synchro Monster": "シンクロモンスター",
  "Main monster types: Warrior, Machine, Dragon. Archetypes: Archfiend. Support: removal and control, card draw, Equip Spells. {0} different cards. Click to inspect.": "主なモンスターの種族：戦士族、機械族、ドラゴン族。カテゴリ：デーモン。サポート：除去とコントロール、ドロー、装備魔法。{0}種類のカード。クリックで詳細を表示。",
  "Synchro Summit": "シンクロ・サミット",
- "Do you want to Special Summon?": "特殊召喚しますか？"
+ "Do you want to Special Summon?": "特殊召喚しますか？",
+ "Lives": "ライフ",
+ "Life lost": "ライフを1つ失った"
 }

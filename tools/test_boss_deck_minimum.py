@@ -30,7 +30,7 @@ for rd,delta,want in [(0,0,20),(1,0,20),(2,10,30),(3,0,30),(5,10,40),(8,0,40)]:
  saved=json.loads(json.dumps(r));assert ar.minimum(saved)==want and saved['last_deck_minimum_increase']==delta
  try:g.finish_duel(r,{'protocol':1,'id':'test-boss','winner':0,'lp':6000,'events':[]});raise AssertionError('duplicate result accepted')
  except ValueError:pass
-r=run_at(2);r['last_deck_minimum_increase']=10;finish(r,1);assert ar.minimum(r)==20 and r['last_deck_minimum_increase']==0
+r=run_at(2);r['lives']=0;r['last_deck_minimum_increase']=10;finish(r,1);assert ar.minimum(r)==20 and r['last_deck_minimum_increase']==0
 r=finish(run_at(2,1));assert ar.minimum(r)==40 and r['last_deck_minimum_increase']==0
 r=run_at(2);r['artifacts'].append('cursed_collectors_burden');finish(r);assert r['last_deck_minimum_increase']==10,'the boss step still raises the minimum on top of the relic'
 r=run_at(8);r['artifacts'].append('cursed_collectors_burden');finish(r);assert ar.minimum(r)==50 and r['last_deck_minimum_increase']==0

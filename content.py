@@ -225,6 +225,8 @@ MAX_LP=999999
 # then "This slot has no valid saved run." A 100,000-card pool is under 1 MB, well inside storage.read's 8 MB file limit.
 MAX_POOL=100000
 BOSS_EVERY=3
+# Lives (this fork): lost Duels a run survives; the next loss ends it (campaign_expansion.finish_duel).
+LIVES=3
 # Keep stable save/opponent IDs; the three retired TP slots are not selectable.
 PLAYABLE_IDS=[i for i in range(len(CHARACTERS)) if i not in (25,26,27)]
 # Mokuba follows the shared draft configuration like the other fixed starters.

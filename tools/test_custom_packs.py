@@ -10,7 +10,8 @@ from copy import deepcopy
 meta=json.loads((ROOT/'data/custom-pack-art.json').read_text(encoding='utf8'))['packs']
 ALL_PACKS={'WC4-20','WC4-21','WC4-22','WC4-23'}
 ANCIENT_TREASURE=190000050
-assert len(meta)==9  # 8 original packs + Synchro Summit (tools/add_synchro_cards.py)
+synchro=any(p['id']=='CUSTOM-SYNCHRO-SUMMIT' for p in content.PACKS)
+assert len(meta)==8+synchro  # 8 original packs, + Synchro Summit once tools/add_synchro_cards.py has added it
 assert not complete(deepcopy(content.PACKS))
 regular=set()
 for p in content.PACKS:

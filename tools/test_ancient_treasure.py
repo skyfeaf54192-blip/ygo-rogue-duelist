@@ -34,7 +34,7 @@ paid=r['gold']
 try:g.finish_duel(r,{'protocol':1,'id':'ancient-test','winner':0,'lp':8000,'events':events});raise AssertionError('Duplicate result accepted')
 except ValueError:pass
 assert r['gold']==paid
-loss=prepare();g.finish_duel(loss,{'protocol':1,'id':'ancient-test','winner':1,'lp':0,'events':[event]},random.Random(12));assert loss['gold']==150
+loss=prepare();loss['lives']=0;g.finish_duel(loss,{'protocol':1,'id':'ancient-test','winner':1,'lp':0,'events':[event]},random.Random(12));assert loss['gold']==150
 from tag_campaign import TagCampaign
 profile=storage.profile();s=TagCampaign([0,1],[profile,profile],seed=7)
 for seat in (0,1):

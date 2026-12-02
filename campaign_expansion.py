@@ -321,7 +321,7 @@ def install(g):
   else:
    if not char.get('randomized'):raise ValueError('This pack could not provide a legal draft. Please try another duelist.')
    packs=[]
-  r=dict(version=3,shop_rerolls=0,character=index,lp=8000,gold=40,round=0,stage='draft',pool=signatures+sum(packs,[]),selected=list(range(len(signatures))),guaranteed=signatures,packs=packs,artifacts=[],history=[],shop=[],duel=None,curses=[],boss_cursed=[],boss_rules=3,boss_curse=None,purchased=0)
+  r=dict(version=3,shop_rerolls=0,character=index,lp=8000,lives=LIVES,gold=40,round=0,stage='draft',pool=signatures+sum(packs,[]),selected=list(range(len(signatures))),guaranteed=signatures,packs=packs,artifacts=[],history=[],shop=[],duel=None,curses=[],boss_cursed=[],boss_rules=3,boss_curse=None,purchased=0)
   r['new_cards_from']=0
   r.update(variant=variant,variant_name=char.get('alternate',{}).get('name') if variant else char.get('loadout_name','Standard'),campaign_rules=4,started_at=time.time(),unlocks_earned=[],stats={},pack_ids=pack_ids)
   if char.get('copycat') or char.get('engine_deck'):r['selected']=[];r['guaranteed']=[];r['stage']='draft'
@@ -667,6 +667,12 @@ def install(g):
   duel_opponent=run.get('duel',{}).get('opponent',run['opponent'])
   boss=duel_number%BOSS_EVERY==0
   run['lp']=max(0,int(result['lp']));won=result['winner']==0 and run['lp']>0
+  # Lives (this fork): a lost Duel costs one of LIVES lives instead of ending the run. The run goes on as after a win,
+  # rewards included, with LP back to the maximum; the loss that finds no life left is the game over. Tag runs (online,
+  # shared team state) and secret challenges keep one life.
+  life_spent=not won and run.get('lives',LIVES)>0 and not run.get('secret_challenge') and run.get('history_mode')!='tag'
+  run['life_lost']=life_spent
+  if life_spent:run['lives']=run.get('lives',LIVES)-1
   # Solo duels report the save itself (passives.py hint 900000001). Only Tag duels, whose relic scripts carry no
   # such signal, still treat a win at 1,000 LP or less as the save; a plain low-LP win must not spend it.
   saved=any(e.get('kind')=='relic_used' and e.get('relic')=='phoenix_rebirth' for e in result.get('events',[]))
@@ -683,7 +689,7 @@ def install(g):
   run['shop_rerolls']=0
   # Curses end with this encounter, including defeats and the final boss.
   run['curses']=run.get('persistent_curses',[])[:] if run.get('challenge_level',0)>=6 else [];run['boss_curse']=None
-  if not won:
+  if not won and not life_spent:
    import loss_reason
    run['stage']='gameover';run['loss']=loss_reason.describe(result,g.BY_ID)
    bonus=custom_cards.coins(result.get('events',[]))
@@ -702,6 +708,7 @@ def install(g):
    run['shop_reward']=run.get('route_rewards',{}).get(str(run['opponent']),shop_rewards.reward_for(run['opponent']));run['bias']=run['shop_reward']['key'];run['round']+=0 if run.get('encore_active') else 1
    if boss:run['last_deck_minimum_increase']=max(0,ar.minimum(run)-minimum_before)
    cap=(4000 if run.get('challenge_level',0)>=4 else 8000)+2000*ar.copies(run,'ankh');overflow=0
+   if life_spent:run['lp']=cap
    # Easy mode heals the boss's 2,000 LP after every won duel.
    if (boss or easy_mode.active(run)) and ar.can_heal(run,between=True):
     healed=max(0,min(int(2000*ar.heal_scale(run)),cap-run['lp']));run['lp']+=healed;run['last_boss_heal']=healed;overflow=2000-healed
@@ -734,7 +741,7 @@ def install(g):
    run['stage']='complete' if run['round']==RUN_LENGTH or run.get('secret_challenge') else 'shop'
    endless.mark_final(run)
    # Award collection progress before generating this victory's shop.
-   update_profile(run,True)
+   update_profile(run,won)
    if run['stage']=='shop':
     routes(run,rng)
     if not boss:restock(run,rng)
@@ -786,7 +793,7 @@ def install(g):
   run.setdefault('timeline',[]).append(dict(duel=duel_number,loop=run.get('loop',0)+1,opponent=duel_opponent,won=won,lp_before_healing=int(result.get('lp',0)),lp_after_healing=run['lp'],curses=list(run.get('duel_curses') or []),coins=run.get('last_gold',0),turns=next((e.get('turns',0) for e in result.get('events',[]) if e.get('kind')=='duel_metrics'),0)))
   run['last_healing']={'before':int(result.get('lp',0)),'after':run['lp']}
   run['history'].append(result)
-  if not won:update_profile(run)
+  if not won and not life_spent:update_profile(run)
   if won and boss and run['stage']=='shop':
    cursed_relics.create_offer(run,rng)
    if cursed_relics.pending(run):run['shop']=[]

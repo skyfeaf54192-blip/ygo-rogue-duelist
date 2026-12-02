@@ -55,7 +55,7 @@ for rd in range(9):
 assert r['stage']=='complete'
 assert 3 in storage.profile()['unlocked']
 g.save(r);g.save(r);g.SAVE.write_text('{broken',encoding='utf8');assert g.load_run()['stage']=='complete'
-r=g.new_run(1);g.auto_deck(r);g.prepare_duel(r);g.finish_duel(r,dict(protocol=1,id=r['duel']['id'],winner=1,lp=0,events=[]));assert r['stage']=='gameover'
+r=g.new_run(1);r['lives']=0;g.auto_deck(r);g.prepare_duel(r);g.finish_duel(r,dict(protocol=1,id=r['duel']['id'],winner=1,lp=0,events=[]));assert r['stage']=='gameover'
 for loop,expect in [(0,{2:1,5:2,8:3}),(1,{2:4,5:5,8:6})]:
  r=g.new_run(0,random.Random(11));g.auto_deck(r)
  if loop:r['loop']=loop

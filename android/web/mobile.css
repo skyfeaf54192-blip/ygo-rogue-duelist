@@ -4899,3 +4899,6 @@ button.fusion-hint:hover b,button.fusion-hint:focus-visible b{text-decoration:un
    (selection-feedback.js forcedSourceArt). The locked Battle Phase button passes taps to its row, which says why in the
    top-right toast (mobile.js battlePhaseNotice). */
 .phases button[data-phase="8"]:disabled{pointer-events:none}
+/* Lives (this fork) */
+.run-lives{color:#ff6b81;font-weight:800;margin-left:.6em;white-space:nowrap}
+.life-lost{display:block;color:#ff6b81;font-weight:700}

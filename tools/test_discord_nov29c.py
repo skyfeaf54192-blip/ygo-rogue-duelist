@@ -17,7 +17,7 @@ def lose_first(character,**extra):
  run=g.new_run(character,random.Random(7));run.update(extra)
  if not run.get('routes'):g.routes(run,random.Random(8))
  run['opponent']=run['routes'][0];g.copy_deck(run,random.Random(9))
- run.update(stage='duel',duel={'id':'nov29c','enemy_deck':[g.BY_NAME['Battle Ox']['id']]*40},lp=1)
+ run.update(stage='duel',duel={'id':'nov29c','enemy_deck':[g.BY_NAME['Battle Ox']['id']]*40},lp=1,lives=0)  # the last life (lives, this fork)
  g.finish_duel(run,{'protocol':1,'id':'nov29c','winner':1,'lp':0,'events':[]},random.Random(5))
  return run
 
